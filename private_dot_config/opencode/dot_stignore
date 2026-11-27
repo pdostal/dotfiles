@@ -1,0 +1,22 @@
+// 1. Markdown instructions & agent rules
+!/*.md
+
+// 2. Configuration files (JSON, JSONC, TOML)
+!/*.json
+!/*.jsonc
+!/*.toml
+
+// 3. Directories for plugins, skills, and custom commands
+!/plugins
+!/skills
+!/command
+!/commands
+
+// 4. Exclude dependency bloat and backups even inside allowed folders
+node_modules
+*.bak
+.DS_Store
+
+// 5. Ignore everything else in the root folder
+*
+
