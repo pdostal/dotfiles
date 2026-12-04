@@ -1,5 +1,7 @@
 # vim: ft=zsh
 
+zmodload zsh/zprof
+
 {{- include "private_dot_secrets/zshrc" -}}
 
 if type brew &>/dev/null; then
@@ -142,4 +144,6 @@ if [ -f '/opt/google-cloud-sdk/completion.zsh.inc' ]; then . '/opt/google-cloud-
 if [[ -o interactive ]]; then
   command -v motd &> /dev/null && motd
 fi
+
+zprof
 
