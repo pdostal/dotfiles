@@ -90,8 +90,8 @@ test -d "$HOME/.local/share/sheldon/repos/github.com/ohmyzsh/ohmyzsh" &> /dev/nu
 test -d "$HOME/.oh-my-zsh/custom" &> /dev/null && export ZSH_CUSTOM="$HOME/.oh-my-zsh/custom"
 ZSH_THEME=pdostal
 
-#eval "$(sheldon source)"
-#eval "$(zoxide init zsh)"
+eval "$(sheldon source)"
+eval "$(zoxide init zsh)"
 
 export WORDCHARS=${WORDCHARS/\/}
 # source ~/.git-prompt.zsh
