@@ -1,6 +1,6 @@
 # vim: ft=zsh
 
-zmodload zsh/zprof
+#zmodload zsh/zprof
 
 {{- include "private_dot_secrets/zshrc" -}}
 
@@ -145,5 +145,5 @@ if [[ -o interactive ]]; then
   command -v motd &> /dev/null && motd
 fi
 
-zprof
+#zprof
 
