@@ -16,6 +16,7 @@
 node_modules
 *.bak
 .DS_Store
+/.opencode.local.json
 
 // 5. Ignore everything else in the root folder
 *
