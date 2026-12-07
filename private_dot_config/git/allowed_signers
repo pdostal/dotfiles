@@ -1,1 +1,2 @@
 pdostal@suse.cz sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIPHITWbYSAtKZTmsESdHVYhTTYG5V5ffgLygz7StTKC7AAAABHNzaDo= pdostal@suse.com yubikey
+pdostal@suse.com ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBGGUtZ95rvasQStY3vVT8RQTFLJvZzcvDfoyGJniD8ETibb9PFxKKJ6bAxtCIAW1RKw9qyz/ApRZd811AMfuMlUV3KsfDkEHOiBhed+S0UIU333qkb/0RhAqpXd1b0SZtg== pdostal@suse.com
