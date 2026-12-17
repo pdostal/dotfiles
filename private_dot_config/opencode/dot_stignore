@@ -18,6 +18,9 @@ node_modules
 .DS_Store
 /opencode.local.json*
 
-// 5. Ignore everything else in the root folder
+// 5. Local specific opencode config
+opencode.local.json
+
+// 6. Ignore everything else in the root folder
 *
 
