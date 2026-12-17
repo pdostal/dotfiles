@@ -221,7 +221,7 @@ if [ -f '/opt/google-cloud-sdk/completion.zsh.inc' ]; then zsh-defer -dmprsz -t 
 _zsh_mark "gcloud"
 
 if [[ -o interactive ]]; then
-  command -v motd &> /dev/null && zsh-defer -1 -2 -t 0.02 _zsh_defer_run motd motd
+  command -v motd &> /dev/null && motd
 fi
 _zsh_mark "motd"
 
