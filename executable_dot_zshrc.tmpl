@@ -167,7 +167,7 @@ else
 fi
 unset _sheldon_code
 _zsh_mark "sheldon-source"
-command -v zoxide &> /dev/null && zsh-defer -p -t 0.02 -c 'eval "$(zoxide init zsh)"'
+command -v zoxide &> /dev/null && zsh-defer -dmprsz -t 0.02 -c 'eval "$(zoxide init zsh)"'
 
 export WORDCHARS=${WORDCHARS/\/}
 # source ~/.git-prompt.zsh
@@ -176,11 +176,11 @@ if command -v kubecolor &> /dev/null && command -v kubectl &> /dev/null; then
   alias kubectl=kubecolor
   alias k=kubecolor
   _kubectl_completion() { source <(command kubectl completion zsh); compdef kubecolor=kubectl; compdef k=kubectl }
-  zsh-defer -p -t 0.02 _zsh_defer_run kubectl _kubectl_completion
+  zsh-defer -dmprsz -t 0.02 _zsh_defer_run kubectl _kubectl_completion
 elif command -v kubectl &> /dev/null; then
   alias k=kubectl
   _kubectl_completion() { source <(command kubectl completion zsh); compdef k=kubectl }
-  zsh-defer -p -t 0.02 _zsh_defer_run kubectl _kubectl_completion
+  zsh-defer -dmprsz -t 0.02 _zsh_defer_run kubectl _kubectl_completion
 fi
 _zsh_mark "kubectl"
 
@@ -215,13 +215,13 @@ moshtmux() { ssh "$1" 'kill `pidof mosh-server` >/dev/null 2>&1'; mosh "$1" tmux
 _zsh_mark "aliases"
 
 if [ -f ~/.local/google-cloud-sdk/path.zsh.inc ]; then . ~/.local/google-cloud-sdk/path.zsh.inc; fi
-if [ -f ~/.local/google-cloud-sdk/completion.zsh.inc ]; then zsh-defer -p -t 0.02 _zsh_defer_run gcloud-completion source ~/.local/google-cloud-sdk/completion.zsh.inc; fi
+if [ -f ~/.local/google-cloud-sdk/completion.zsh.inc ]; then zsh-defer -dmprsz -t 0.02 _zsh_defer_run gcloud-completion source ~/.local/google-cloud-sdk/completion.zsh.inc; fi
 if [ -f '/opt/google-cloud-sdk/path.zsh.inc' ]; then . '/opt/google-cloud-sdk/path.zsh.inc'; fi
-if [ -f '/opt/google-cloud-sdk/completion.zsh.inc' ]; then zsh-defer -p -t 0.02 _zsh_defer_run gcloud-completion source '/opt/google-cloud-sdk/completion.zsh.inc'; fi
+if [ -f '/opt/google-cloud-sdk/completion.zsh.inc' ]; then zsh-defer -dmprsz -t 0.02 _zsh_defer_run gcloud-completion source '/opt/google-cloud-sdk/completion.zsh.inc'; fi
 _zsh_mark "gcloud"
 
 if [[ -o interactive ]]; then
-  command -v motd &> /dev/null && motd
+  command -v motd &> /dev/null && zsh-defer -1 -2 -t 0.02 _zsh_defer_run motd motd
 fi
 _zsh_mark "motd"
 
@@ -231,7 +231,7 @@ if [[ -n ${ZSH_PROFILE-} ]]; then
     printf 'zsh-startup %7.1f ms (+%6.1f) %s\n' $(( (now - _zsh_profile_start) * 1000 )) $(( (now - _zsh_profile_last) * 1000 )) "deferred-done" >> "$HOME/.zsh-startup-profile.log"
     _zsh_profile_last=$now
   }
-  zsh-defer -p _zsh_deferred_done
+  zsh-defer -dmprsz _zsh_deferred_done
 fi
 _zsh_mark "zshrc-ready"
 
