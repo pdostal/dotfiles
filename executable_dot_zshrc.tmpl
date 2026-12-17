@@ -148,9 +148,26 @@ test -d "$HOME/.local/share/sheldon/repos/github.com/ohmyzsh/ohmyzsh" &> /dev/nu
 test -d "$HOME/.oh-my-zsh/custom" &> /dev/null && export ZSH_CUSTOM="$HOME/.oh-my-zsh/custom"
 ZSH_THEME=pdostal
 
-eval "$(sheldon source)"
+_sheldon_code="$(sheldon source)"
+_zsh_mark "sheldon-gen"
+if [[ -n ${ZSH_PROFILE-} ]]; then
+  _sheldon_line=
+  while IFS= read -r _sheldon_line; do
+    [[ -n $_sheldon_line ]] || continue
+    eval "$_sheldon_line"
+    if [[ $_sheldon_line == source\ * ]]; then
+      _sheldon_parts=(${(z)_sheldon_line})
+      _sheldon_file=${_sheldon_parts[-1]%\"}
+      _zsh_mark "sheldon:${_sheldon_file:t}"
+    fi
+  done <<< "$_sheldon_code"
+  unset _sheldon_line _sheldon_parts _sheldon_file
+else
+  eval "$_sheldon_code"
+fi
+unset _sheldon_code
 _zsh_mark "sheldon-source"
-command -v zoxide &> /dev/null && zsh-defer -c 'eval "$(zoxide init zsh)"'
+command -v zoxide &> /dev/null && zsh-defer -t 0.02 -c 'eval "$(zoxide init zsh)"'
 
 export WORDCHARS=${WORDCHARS/\/}
 # source ~/.git-prompt.zsh
@@ -159,11 +176,11 @@ if command -v kubecolor &> /dev/null && command -v kubectl &> /dev/null; then
   alias kubectl=kubecolor
   alias k=kubecolor
   _kubectl_completion() { source <(command kubectl completion zsh); compdef kubecolor=kubectl; compdef k=kubectl }
-  zsh-defer _zsh_defer_run kubectl _kubectl_completion
+  zsh-defer -t 0.02 _zsh_defer_run kubectl _kubectl_completion
 elif command -v kubectl &> /dev/null; then
   alias k=kubectl
   _kubectl_completion() { source <(command kubectl completion zsh); compdef k=kubectl }
-  zsh-defer _zsh_defer_run kubectl _kubectl_completion
+  zsh-defer -t 0.02 _zsh_defer_run kubectl _kubectl_completion
 fi
 _zsh_mark "kubectl"
 
@@ -198,9 +215,9 @@ moshtmux() { ssh "$1" 'kill `pidof mosh-server` >/dev/null 2>&1'; mosh "$1" tmux
 _zsh_mark "aliases"
 
 if [ -f ~/.local/google-cloud-sdk/path.zsh.inc ]; then . ~/.local/google-cloud-sdk/path.zsh.inc; fi
-if [ -f ~/.local/google-cloud-sdk/completion.zsh.inc ]; then zsh-defer _zsh_defer_run gcloud-completion source ~/.local/google-cloud-sdk/completion.zsh.inc; fi
+if [ -f ~/.local/google-cloud-sdk/completion.zsh.inc ]; then zsh-defer -t 0.02 _zsh_defer_run gcloud-completion source ~/.local/google-cloud-sdk/completion.zsh.inc; fi
 if [ -f '/opt/google-cloud-sdk/path.zsh.inc' ]; then . '/opt/google-cloud-sdk/path.zsh.inc'; fi
-if [ -f '/opt/google-cloud-sdk/completion.zsh.inc' ]; then zsh-defer _zsh_defer_run gcloud-completion source '/opt/google-cloud-sdk/completion.zsh.inc'; fi
+if [ -f '/opt/google-cloud-sdk/completion.zsh.inc' ]; then zsh-defer -t 0.02 _zsh_defer_run gcloud-completion source '/opt/google-cloud-sdk/completion.zsh.inc'; fi
 _zsh_mark "gcloud"
 
 if [[ -o interactive ]]; then

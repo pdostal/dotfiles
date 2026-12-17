@@ -38,5 +38,5 @@ github = "pdostal/zsh-claude-code-shell"
 branch = "fix/job-control-notifications"
 
 [templates]
-defer = "{{ hooks?.pre | nl }}{% for file in files %}zsh-defer _zsh_defer_run \"{{ file }}\" source \"{{ file }}\"\n{% endfor %}{{ hooks?.post | nl }}"
+defer = "{{ hooks?.pre | nl }}{% for file in files %}zsh-defer -t 0.02 _zsh_defer_run \"{{ file }}\" source \"{{ file }}\"\n{% endfor %}{{ hooks?.post | nl }}"
 
