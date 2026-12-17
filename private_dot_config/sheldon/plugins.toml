@@ -10,6 +10,7 @@ github = 'chrissicool/zsh-256color'
 
 [plugins.fast-syntax-highlighting]
 github = 'zdharma-continuum/fast-syntax-highlighting'
+apply = ["defer"]
 
 [plugins.zsh-completions]
 github = 'zsh-users/zsh-completions'
@@ -17,13 +18,14 @@ github = 'zsh-users/zsh-completions'
 [plugins.zsh-autosuggestions]
 github = 'zsh-users/zsh-autosuggestions'
 use = ["{{ name }}.zsh"]
+apply = ["defer"]
 
 [plugins.base16]
 github = 'chriskempson/base16-shell'
 
 [plugins.forgit]
 github = 'wfxr/forgit'
-apply = ["PATH", "source"]
+apply = ["PATH", "defer"]
 
 [plugins.kube-ps1]
 git = "https://github.com/jonmosco/kube-ps1"
@@ -36,5 +38,5 @@ github = "pdostal/zsh-claude-code-shell"
 branch = "fix/job-control-notifications"
 
 [templates]
-defer = "{{ hooks?.pre | nl }}{% for file in files %}zsh-defer source \"{{ file }}\"\n{% endfor %}{{ hooks?.post | nl }}"
+defer = "{{ hooks?.pre | nl }}{% for file in files %}zsh-defer _zsh_defer_run \"{{ file }}\" source \"{{ file }}\"\n{% endfor %}{{ hooks?.post | nl }}"
 

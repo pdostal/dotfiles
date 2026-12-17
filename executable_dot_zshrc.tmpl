@@ -2,11 +2,65 @@
 
 #zmodload zsh/zprof
 
-{{- include "private_dot_secrets/zshrc" -}}
+if [[ -n ${ZSH_PROFILE-} ]]; then
+  zmodload zsh/datetime
+  typeset -gF _zsh_profile_start=$EPOCHREALTIME _zsh_profile_last=$EPOCHREALTIME
+  : >| "$HOME/.zsh-startup-profile.log"
+fi
+
+_zsh_mark() {
+  [[ -n ${ZSH_PROFILE-} ]] || return 0
+  local -F now=$EPOCHREALTIME
+  printf 'zsh-startup %7.1f ms (+%6.1f) %s\n' $(( (now - _zsh_profile_start) * 1000 )) $(( (now - _zsh_profile_last) * 1000 )) "$1" >> "$HOME/.zsh-startup-profile.log"
+  _zsh_profile_last=$now
+}
+
+_zsh_defer_run() {
+  local _zsh_defer_label=${1:t}
+  shift
+  if [[ -z ${ZSH_PROFILE-} ]]; then
+    "$@"
+    return
+  fi
+  local -F t0=$EPOCHREALTIME t1
+  "$@"
+  t1=$EPOCHREALTIME
+  printf 'zsh-startup %7.1f ms (+%6.1f) deferred:%s\n' $(( (t1 - _zsh_profile_start) * 1000 )) $(( (t1 - t0) * 1000 )) "$_zsh_defer_label" >> "$HOME/.zsh-startup-profile.log"
+  _zsh_profile_last=$t1
+}
+
+typeset -gA _pdostal_op_fd
+_pdostal_op_loaded() {
+  local fd=$1 name=${_pdostal_op_fd[$1]-} value=
+  IFS= read -r -d '' value <&$fd || true
+  value=${value%$'\n'}
+  [[ -n $name ]] && typeset -gx "$name=$value"
+  zle -F "$fd"
+  exec {fd}<&-
+  unset "_pdostal_op_fd[$fd]"
+}
+_pdostal_op_read() {
+  local name=$1 ref=$2 fd
+  if [[ -t 0 && -t 1 && -z ${ZSH_EXECUTION_STRING-} ]]; then
+    exec {fd}< <(op read "$ref")
+    _pdostal_op_fd[$fd]=$name
+    zle -F $fd _pdostal_op_loaded
+  else
+    local value="$(op read "$ref")"
+    export "$name=$value"
+  fi
+}
+
+{{ $secrets := include "private_dot_secrets/zshrc" }}
+{{ regexReplaceAll `export ([A-Z0-9_]+)="\$\(op read '([^']+)'\)"` $secrets `_pdostal_op_read $1 '$2'` }}
+_zsh_mark "secrets"
 
 if type brew &>/dev/null; then
-  FPATH="$(brew --prefix)/share/zsh/site-functions:$(brew --prefix)/share/zsh:${FPATH}"
+  _brew_prefix="$(brew --prefix)"
+  FPATH="${_brew_prefix}/share/zsh/site-functions:${_brew_prefix}/share/zsh:${FPATH}"
+  unset _brew_prefix
 fi
+_zsh_mark "brew-fpath"
 
 # Lines configured by zsh-newuser-install
 HISTFILE=~/.histfile
@@ -40,10 +94,10 @@ test -d "$HOME/bin" && export PATH="$HOME/bin:$PATH"
 test -d "$HOME/.opencode/bin" && export PATH="$HOME/.opencode/bin:$PATH"
 
 export OPENCODE_REDACT_LOG="${OPENCODE_REDACT_LOG:-/tmp/opencode-redact.jsonl}"
-command -v uv >/dev/null 2>&1 && uv tool update-shell --quiet
 
 test -f /opt/homebrew/bin/brew && eval $(/opt/homebrew/bin/brew shellenv)
 test -e ${HOME}/.iterm2_shell_integration.zsh && source ${HOME}/.iterm2_shell_integration.zsh
+_zsh_mark "env"
 
 if [[ "$myPrimaryDevice" == "1" ]]; then
   SSH_ENV="$HOME/.ssh/agent.env"
@@ -75,6 +129,7 @@ if [[ "$myPrimaryDevice" == "1" ]]; then
     start_agent
   fi
 fi
+_zsh_mark "ssh-agent"
 
 # NeoVim
 if command -v nvim &> /dev/null; then
@@ -87,28 +142,30 @@ else
     echo "Install NeoVim or Vim\!"
   fi
 fi
+_zsh_mark "editor"
 
 test -d "$HOME/.local/share/sheldon/repos/github.com/ohmyzsh/ohmyzsh" &> /dev/null && export ZSH="$HOME/.local/share/sheldon/repos/github.com/ohmyzsh/ohmyzsh"
 test -d "$HOME/.oh-my-zsh/custom" &> /dev/null && export ZSH_CUSTOM="$HOME/.oh-my-zsh/custom"
 ZSH_THEME=pdostal
 
 eval "$(sheldon source)"
-eval "$(zoxide init zsh)"
+_zsh_mark "sheldon-source"
+command -v zoxide &> /dev/null && zsh-defer -c 'eval "$(zoxide init zsh)"'
 
 export WORDCHARS=${WORDCHARS/\/}
 # source ~/.git-prompt.zsh
 
 if command -v kubecolor &> /dev/null && command -v kubectl &> /dev/null; then
-  source <(kubectl completion zsh)
   alias kubectl=kubecolor
-  compdef kubecolor=kubectl
   alias k=kubecolor
-  compdef k=kubectl
+  _kubectl_completion() { source <(command kubectl completion zsh); compdef kubecolor=kubectl; compdef k=kubectl }
+  zsh-defer _zsh_defer_run kubectl _kubectl_completion
 elif command -v kubectl &> /dev/null; then
-  source <(kubectl completion zsh)
   alias k=kubectl
-  compdef k=kubectl
+  _kubectl_completion() { source <(command kubectl completion zsh); compdef k=kubectl }
+  zsh-defer _zsh_defer_run kubectl _kubectl_completion
 fi
+_zsh_mark "kubectl"
 
 if typeset -f kube_ps1 > /dev/null; then
   PROMPT='$(kube_ps1)'$PROMPT
@@ -116,6 +173,7 @@ if typeset -f kube_ps1 > /dev/null; then
   export KUBE_PS1_SUFFIX=' '
   export KUBE_PS1_SYMBOL_ENABLE=false
 fi
+_zsh_mark "prompt"
 
 alias coderhuis="ai-container shell --workdir ~/coderhuis"
 alias isc="osc -A https://api.suse.de"
@@ -125,7 +183,7 @@ if test -f ~/external/ai-container/ai-container &> /dev/null; then alias ai-cont
 
 alias podman-az='podman run --rm -it --name azure-cli --replace -v ~/.ssh:/root/.ssh:z -v ~/.azure:/root/.azure:z mcr.microsoft.com/azure-cli az'
 alias ll='ls -lah'
-if command -v z &> /dev/null; then alias cd='z'; fi
+if command -v zoxide &> /dev/null || command -v z &> /dev/null; then alias cd='z'; fi
 if command -v git &> /dev/null; then alias g='git'; fi
 if command -v bat &> /dev/null; then alias cat='bat -p'; fi
 
@@ -137,15 +195,28 @@ sshtmux() { ssh -t "$1" tmux attach; }
 sshauto() { autossh -t -M 0 "$1"; }
 sshtmuxauto() { autossh -t -M 0 "$1" tmux attach; }
 moshtmux() { ssh "$1" 'kill `pidof mosh-server` >/dev/null 2>&1'; mosh "$1" tmux attach; }
+_zsh_mark "aliases"
 
 if [ -f ~/.local/google-cloud-sdk/path.zsh.inc ]; then . ~/.local/google-cloud-sdk/path.zsh.inc; fi
-if [ -f ~/.local/google-cloud-sdk/completion.zsh.inc ]; then . ~/.local/google-cloud-sdk/completion.zsh.inc; fi
+if [ -f ~/.local/google-cloud-sdk/completion.zsh.inc ]; then zsh-defer _zsh_defer_run gcloud-completion source ~/.local/google-cloud-sdk/completion.zsh.inc; fi
 if [ -f '/opt/google-cloud-sdk/path.zsh.inc' ]; then . '/opt/google-cloud-sdk/path.zsh.inc'; fi
-if [ -f '/opt/google-cloud-sdk/completion.zsh.inc' ]; then . '/opt/google-cloud-sdk/completion.zsh.inc'; fi
+if [ -f '/opt/google-cloud-sdk/completion.zsh.inc' ]; then zsh-defer _zsh_defer_run gcloud-completion source '/opt/google-cloud-sdk/completion.zsh.inc'; fi
+_zsh_mark "gcloud"
 
 if [[ -o interactive ]]; then
   command -v motd &> /dev/null && motd
 fi
+_zsh_mark "motd"
+
+if [[ -n ${ZSH_PROFILE-} ]]; then
+  _zsh_deferred_done() {
+    local -F now=$EPOCHREALTIME
+    printf 'zsh-startup %7.1f ms (+%6.1f) %s\n' $(( (now - _zsh_profile_start) * 1000 )) $(( (now - _zsh_profile_last) * 1000 )) "deferred-done" >> "$HOME/.zsh-startup-profile.log"
+    _zsh_profile_last=$now
+  }
+  zsh-defer _zsh_deferred_done
+fi
+_zsh_mark "zshrc-ready"
 
 #zprof
 
